@@ -50,7 +50,7 @@ pub use file::{
     IMAGE_LANDED_VERB, ImageKey, ImageLanded, ImageRecord, PAGE_EVENT_VERSION, Page, PageCause,
     PageEvent, PageKey, PageOrigin, PageWindow, ProcessFile, ProcessingState,
     REGENERATE_PAGE_ACTION, RegeneratePage, RetitleFile, RunnerPage, UnknownDbValue, UpdateFile,
-    drive_of, references_image, set_metadata,
+    drive_of, read_page, read_pages, references_image, set_metadata,
 };
 pub use file::{
     DriveRendition, LandedRendition, RENDITION_LANDED_AGGREGATE, RENDITION_LANDED_DURABLE,

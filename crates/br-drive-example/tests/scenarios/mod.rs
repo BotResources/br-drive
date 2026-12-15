@@ -21,6 +21,7 @@ mod migration;
 mod migration_0_2;
 mod migration_0_4;
 mod migration_0_7;
+mod page_read;
 mod pages;
 mod passport;
 mod priority;
