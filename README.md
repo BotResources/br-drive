@@ -46,7 +46,7 @@ is created on `job.create.v3`, with a Passport.
 
 ```toml
 [dependencies]
-br-drive = { git = "https://github.com/BotResources/br-drive", package = "br-drive", tag = "v0.9.1", version = "0.9.1" }
+br-drive = { git = "https://github.com/BotResources/br-drive", package = "br-drive", tag = "v0.10.0", version = "0.10.0" }
 ```
 
 The `version` beside the `tag` is required: a tag-only git dependency carries a
@@ -65,7 +65,7 @@ The `version` beside the `tag` is required: a tag-only git dependency carries a
 | 0.6.4 – 0.6.5 | `br-service-engine/v0.4.2` |
 | 0.7 | `br-service-engine/v0.4.2` |
 | 0.8 – 0.9.0 | `br-service-engine/v0.4.2` |
-| 0.9.1 | `br-service-engine/v0.5.0` |
+| 0.9.1 – 0.10 | `br-service-engine/v0.5.0` |
 
 ## What a host writes
 
@@ -125,7 +125,7 @@ rolls them together. The host never writes to the `drive` schema directly.
 1. **Compose**: `slice drive ["drive"] from br_drive::drive_slice { query = drive::DriveQuery, mutation = drive::DriveMutation, subscription = drive::DriveSubscription }` under the host's `prefix`; every root below appears at that prefix.
 2. **Principals**: the engine's `register_reaction_principal` must resolve `Actor::Service` — every Jobs fact and the library's four self-commands (`upload-deadline`, `image-landed`, `rendition-landed`, `source-promoted`) arrive as a service actor, and a resolver that rejects services parks all twelve reactions.
 3. **`DriveHost`** on the principal — whose `Principal::passport()` must answer the caller's own Passport, as the gateway forwarded it (see [The chain's Passport](#the-chains-passport)): `SERVICE`, `RUNNER_SCOPE`, `type DriveOwner`, `VISIBILITY_DEPS`, the blob bounds (`SOURCE_MAX_BYTES`, `IMAGE_MAX_BYTES`, `RENDITION_MAX_BYTES`, the three `*_ORPHAN_AFTER`), `BULK_RESET_THRESHOLD`, `drive_gate`, `record_facts` (required), `visible_drives` (never a service principal), `admit` (the host's caller admission, asked first by every root), `display_name`, `upload_window`, `process_on_commit`, `erase_mode`, the two folder hooks.
-4. **Fact table**: the host's own fact table (the reference table under [Facts](#facts-handed-to-the-host)), created by a host migration; `record_facts` inserts into it on the connection it is given.
+4. **Fact table**: the host's own fact table (the reference table under [Facts](#facts-handed-to-the-host)), created by a host migration; `record_facts` inserts into it on the connection it is given. A host that copies the text of a page reads it there with `read_page` / `read_pages` (since 0.10.0, see [Facts](#facts-handed-to-the-host)).
 5. **Migrations**: `br_drive::migrations()` in `BootPlan.libraries` — schema `drive`, band `9_121_000_001..=9_121_999_999`, disjoint from the engine's reserved range and from the host's own.
 6. **Object storage**: `EngineConfig::with_blob_storage` (the library refuses to register without it); three blob kinds, `drive_source`, `drive_image` and `drive_rendition` (each with its bound and its orphan delay from `DriveHost`); an S3-compatible store that enforces POST-policy checksum conditions and answers `x-amz-checksum-sha256` on a checksum-mode `HEAD` — SeaweedFS 4.48 (what the example's suite runs against) or MinIO ≥ `RELEASE.2024-12-13` — and a public endpoint the browser and the runners can reach for the presigned POST and GET.
 7. **Jobs**: a Jobs service serving `contract-jobs` 0.7 (`svc-jobs` ≥ 0.6: it takes `job.create.v3`); the outbox reaches `integration.cmd.jobs.>` and the eight `integration.evt.jobs.job.*.v1` subjects are on the `INTEGRATION_EVT` stream; the durables are named `{SERVICE}-drive-…`.
@@ -1055,6 +1055,17 @@ not deltas. Every fact names what happened in the library's past — a ticket
 issued, a cancel sent, a step skipped — never a request: the wire causes keep
 their 0.4.0 names (`UploadRequested`, `ImageRequested`, `CancelRequested`),
 the facts do not.
+
+A page fact carries no text. A host that keeps its own copy of the text (a
+search index, say) reads it through the library (since 0.10.0), never with
+SQL on the `drive` tables: `br_drive::read_page(conn, file_id, number)`
+answers `Option<RunnerPage>` (`number`, `markdown`, `origin`, `updatedAt`),
+`None` when the page does not exist (after `Trimmed`, say);
+`br_drive::read_pages(conn, file_id)` answers every page of the file, in
+order. A host that reacts to a `drive_page` fact calls them in
+`record_facts`, on the connection it is given: the library writes the page
+before it hands the fact, so the read sees the text of that fact, in its
+transaction. The reads ask no gate: the host decides who gets the text.
 
 Every write goes through the engine's pipeline locks: an aggregate is loaded
 with `cx.load` / `cx.load_many` before it is written, in the engine's order —

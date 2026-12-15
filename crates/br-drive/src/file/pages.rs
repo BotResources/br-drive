@@ -16,6 +16,7 @@ use service_engine::projector::Emission;
 use service_engine::view::{Populate, Projector};
 use service_engine::visibility::{Cohorts, Visibility};
 use service_engine::wire::Noun;
+use sqlx::postgres::PgRow;
 use sqlx::{PgConnection, Row};
 use uuid::Uuid;
 
@@ -414,6 +415,12 @@ pub struct RunnerPage {
     pub updated_at: DateTime<Utc>,
 }
 
+/// Every page of a file, in page order, read on `conn`. A file with no page,
+/// or no file, gives an empty list.
+///
+/// A host that keeps its own copy of the text (a search index, say) reads it
+/// here, never in the `drive` tables. The read asks no gate: the host decides
+/// who gets the text. The runner context reads the pages here too.
 pub async fn read_pages(
     conn: &mut PgConnection,
     file_id: Uuid,
@@ -425,15 +432,38 @@ pub async fn read_pages(
     .bind(file_id)
     .fetch_all(conn)
     .await?;
-    rows.iter()
-        .map(|row| {
-            let origin: String = row.get("origin");
-            Ok(RunnerPage {
-                number: row.get("number"),
-                markdown: row.get("markdown"),
-                origin: PageOrigin::from_db_str(&origin).map_err(config_error)?,
-                updated_at: row.get("updated_at"),
-            })
-        })
-        .collect()
+    rows.iter().map(runner_page).collect()
+}
+
+/// One page of a file, read on `conn`; `None` when the file has no such page
+/// (a `Trimmed` page, a deleted file, a number never reported).
+///
+/// A host that reacts to a `drive_page` fact calls it in `record_facts`, on
+/// the connection it is given: the library writes the page before it hands
+/// the fact, so the read sees the text of that fact, in its transaction. The
+/// read asks no gate: the host decides who gets the text. Since 0.10.0.
+pub async fn read_page(
+    conn: &mut PgConnection,
+    file_id: Uuid,
+    number: i32,
+) -> Result<Option<RunnerPage>, EngineError> {
+    let row = sqlx::query(
+        "SELECT p.number, p.markdown, p.origin, p.updated_at \
+         FROM drive.file_page p WHERE p.file_id = $1 AND p.number = $2",
+    )
+    .bind(file_id)
+    .bind(number)
+    .fetch_optional(conn)
+    .await?;
+    row.as_ref().map(runner_page).transpose()
+}
+
+fn runner_page(row: &PgRow) -> Result<RunnerPage, EngineError> {
+    let origin: String = row.get("origin");
+    Ok(RunnerPage {
+        number: row.get("number"),
+        markdown: row.get("markdown"),
+        origin: PageOrigin::from_db_str(&origin).map_err(config_error)?,
+        updated_at: row.get("updated_at"),
+    })
 }

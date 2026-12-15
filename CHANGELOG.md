@@ -9,6 +9,31 @@ single git tag `v{version}` releases the set. Format follows
 
 Nothing yet.
 
+## 0.10.0 — 2026-12-15
+
+Libraries registry: br-drive minor 0.10 — "A host reads the markdown of the
+pages of a file through a function of the library, on the connection that it
+gives. A host that reacts to a page fact reads the page in the transaction of
+that fact. The function asks no gate: the host decides who gets the text."
+Additive only: no signature, schema or migration changes. Engine and
+`contract-jobs` pins are unchanged. A host upgrades by bumping the pin.
+
+### Added
+
+- **`br_drive::read_page(conn, file_id, number) -> Result<Option<RunnerPage>,
+  EngineError>`**: one page of a file, `None` when it does not exist (after
+  `Trimmed`, say). A host that reacts to a `drive_page` fact calls it in
+  `record_facts`, on the connection it is given: the library writes the page
+  before it hands the fact, so the read sees the text of that fact, in its
+  transaction. One page fact reads one page, not the whole file.
+- **`br_drive::read_pages(conn, file_id) -> Result<Vec<RunnerPage>,
+  EngineError>`** is now public at the crate root (the runner context used it
+  inside the library): every page of a file, in order.
+- Neither read asks a gate: the host decides who gets the text.
+- e2e `page_read`: a runner reports two pages, the owner edits the second;
+  the host reads both pages, then the edited one, in a transaction of its
+  own; a missing page is `None` and an unknown file has no page.
+
 ## 0.9.1 — 2026-11-09
 
 Libraries registry: br-drive patch 0.9.1 — "The upload commit promotes the

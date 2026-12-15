@@ -28,7 +28,7 @@ pub use images::{
 };
 pub use pages::{
     DrivePage, DrivePages, EDIT_PAGE_ACTION, PAGE_EVENT_VERSION, Page, PageCause, PageEvent,
-    PageKey, PageWindow, REGENERATE_PAGE_ACTION, RunnerPage,
+    PageKey, PageWindow, REGENERATE_PAGE_ACTION, RunnerPage, read_page, read_pages,
 };
 pub use renditions::{
     LandedRendition, RENDITION_LANDED_AGGREGATE, RENDITION_LANDED_DURABLE, RENDITION_LANDED_VERB,
