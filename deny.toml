@@ -20,6 +20,16 @@ ignore = [
     # https://github.com/BotResources/botresources.ai-claude-workspace/issues/341
     # Review by 2027-02-17.
     { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained, every version affected, no fixed release; move to jiff; review by 2027-02-17" },
+    # Why: the fix of this advisory is in curve25519-dalek 5.1.0, and
+    # async-nats 0.48 (through service-engine 0.5.0, nkeys and ed25519-dalek
+    # 2) holds 4.x (`cargo tree -i curve25519-dalek -e normal`, checked
+    # 2026-12-15). The advisory says that 4.0.0 to 4.1.3 select the faulty
+    # AVX-512 backend only with a nightly compiler; this workspace builds on
+    # stable. Waived by ID, never by crate, so the next advisory on this
+    # crate still fails this check.
+    # Remove when async-nats moves to curve25519-dalek 5.1 or later.
+    # Review by 2027-02-17.
+    { id = "RUSTSEC-2026-0620", reason = "curve25519-dalek 4.1.3: faulty AVX-512 backend only on a nightly compiler, we build on stable; async-nats holds 4.x; review by 2027-02-17" },
 ]
 
 [licenses]
