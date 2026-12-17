@@ -7,7 +7,6 @@ use service_engine::pipeline::{Mutation, MutationInput};
 use uuid::Uuid;
 
 use super::aggregate::{FileCause, FileEvent, FilePlace, FileRow, ProcessingState};
-use super::pages::{Page, PageCause, PageKey, PageRecord};
 use super::store;
 use crate::drive::DriveRow;
 use crate::facts::{self, FactMeta};
@@ -36,30 +35,15 @@ pub fn edit_page<'m, H: DriveHost>(
     input: EditPage,
 ) -> BoxFuture<'m, Result<(), DriveFault>> {
     Box::pin(async move {
-        let file = cx
-            .load::<FileRow<H>>(&input.file_id)
-            .await?
-            .ok_or(DriveFault::Refused(codes::FILE_NOT_FOUND))?;
-        file.edit_page_gate(cx.principal()).require()?;
-        let key = PageKey {
-            file_id: file.id,
-            number: input.number,
-        };
-        let mut page = cx
-            .load::<PageRecord<H>>(&key)
-            .await?
-            .ok_or(DriveFault::Refused(codes::PAGE_NOT_FOUND))?;
-        let meta = FactMeta::of(cx.principal(), cx.now().as_datetime());
-        page.edit(input.markdown, &meta);
-        facts::save(cx, &mut page).await?;
-        cx.impact_caused::<Page, _>(
-            &PageKey {
-                file_id: file.id,
-                number: input.number,
-            },
-            PageCause::Edited,
-        )?;
-        Ok(())
+        let principal = cx.principal().clone();
+        super::curation::edit_page_markdown(
+            cx,
+            &principal,
+            input.file_id,
+            input.number,
+            input.markdown,
+        )
+        .await
     })
 }
 

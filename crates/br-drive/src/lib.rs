@@ -42,6 +42,10 @@ pub use drive::{
 pub use erase::{DriveErasure, EraseMode, REDACTED_PERSON};
 pub use facts::{ActorKind, DriveFact, FactMeta};
 pub use fault::{DriveFault, DriveReactionFault, codes};
+/// A host edits a page of a file in its own mutation: the page and the host's
+/// own row commit in one transaction. The host's gate decides, as it does for
+/// the `<p>EditPage` gesture.
+pub use file::edit_page_markdown;
 pub use file::{
     ByteCount, CancelProcessing, DeleteFile, DriveDelta, DriveFile, DriveFiles, DriveImage,
     DrivePage, DrivePages, DriveProgress, DriveRemove, DriveReset, DriveUpsert, DriveView,

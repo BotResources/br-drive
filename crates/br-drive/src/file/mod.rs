@@ -15,7 +15,7 @@ pub use aggregate::{
     PageOrigin, ProcessingState, UnknownDbValue,
 };
 pub(crate) use aggregate::{file_changed, file_progressed};
-pub use curation::{drive_of, set_metadata};
+pub use curation::{drive_of, edit_page_markdown, set_metadata};
 pub use delta::{DriveDelta, DriveRemove, DriveReset, DriveUpsert, DriveView};
 pub use gestures::{
     CancelProcessing, DeleteFile, EditPage, ProcessFile, RegeneratePage, RetitleFile, UpdateFile,
