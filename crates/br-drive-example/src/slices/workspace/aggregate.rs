@@ -34,6 +34,7 @@ pub enum WorkspaceCause {
     Created,
     Deleted,
     Transferred { to: Uuid },
+    Renamed,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -69,6 +70,13 @@ service_engine::gated! {
         }
     }
     "freeze" => fn freeze_gate(this, principal) {
+        if principal.user() == this.owner_id {
+            Gate::allowed()
+        } else {
+            Gate::blocked(NOT_THE_OWNER)
+        }
+    }
+    "rename" => fn rename_gate(this, principal) {
         if principal.user() == this.owner_id {
             Gate::allowed()
         } else {

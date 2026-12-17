@@ -46,7 +46,7 @@ is created on `job.create.v3`, with a Passport.
 
 ```toml
 [dependencies]
-br-drive = { git = "https://github.com/BotResources/br-drive", package = "br-drive", tag = "v0.10.0", version = "0.10.0" }
+br-drive = { git = "https://github.com/BotResources/br-drive", package = "br-drive", tag = "v0.10.1", version = "0.10.1" }
 ```
 
 The `version` beside the `tag` is required: a tag-only git dependency carries a
@@ -109,7 +109,10 @@ The engine's "library slice" path, exactly as `example-lib-roster` does it:
    `br_drive::set_metadata(ops, principal, file_id, metadata)` writes the
    host's free JSON on a file after asking the host's gate for that
    principal (`SetMetadata { file }`; an unchanged value is
-   `NOTHING_TO_CHANGE`), and `br_drive::drive_of` answers which drive a file
+   `NOTHING_TO_CHANGE`),
+   `br_drive::edit_page_markdown(ops, principal, file_id, number, markdown)`
+   edits a page of a file in the host's own mutation (since 0.10.1, see
+   [Facts](#facts-handed-to-the-host)), and `br_drive::drive_of` answers which drive a file
    belongs to. A host that wants a file its users may not rename, move or
    delete says so in its own gate (the example host refuses them on a file
    whose metadata holds `{"hold": true}`).
@@ -1066,6 +1069,15 @@ order. A host that reacts to a `drive_page` fact calls them in
 `record_facts`, on the connection it is given: the library writes the page
 before it hands the fact, so the read sees the text of that fact, in its
 transaction. The reads ask no gate: the host decides who gets the text.
+
+A host that edits a page together with a row of its own calls
+`br_drive::edit_page_markdown(ops, principal, file_id, number, markdown)` in
+its own mutation (since 0.10.1). The page and the host row commit in one
+transaction. The function is the decision of the `<p>EditPage` gesture: it
+asks the host's gate for that principal (`EditPage { file }`), it refuses
+`FILE_NOT_FOUND` and `PAGE_NOT_FOUND`, it records the `Edited` fact and it
+sends the page to the live views. A refusal fails the host's mutation, so the
+host row is not written.
 
 Every write goes through the engine's pipeline locks: an aggregate is loaded
 with `cx.load` / `cx.load_many` before it is written, in the engine's order —

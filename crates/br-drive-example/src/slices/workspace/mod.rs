@@ -24,6 +24,8 @@ pub fn register(engine: &mut Engine<AppPrincipal>) -> Result<(), EngineError> {
     #[cfg(feature = "drive")]
     engine.register_mutation::<mutations::AnnotateFile, _>(mutations::annotate_file)?;
     #[cfg(feature = "drive")]
+    engine.register_mutation::<mutations::RenameWithPage, _>(mutations::rename_with_page)?;
+    #[cfg(feature = "drive")]
     engine.register_mutation::<mutations::FreezeWorkspace, _>(mutations::freeze_workspace)?;
     #[cfg(feature = "drive")]
     engine.register_reaction::<mutations::RetractWorkspace, _, _>(

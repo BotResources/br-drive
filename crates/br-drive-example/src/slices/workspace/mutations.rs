@@ -145,6 +145,54 @@ pub fn annotate_file<'m>(
     })
 }
 
+/// Renames a workspace after the corrected text of one page of a file: the
+/// workspace row and the page commit together, or neither does.
+#[cfg(feature = "drive")]
+#[derive(Debug, Deserialize)]
+pub struct RenameWithPage {
+    pub id: Uuid,
+    pub name: String,
+    pub file_id: Uuid,
+    pub number: i32,
+    pub markdown: String,
+}
+
+#[cfg(feature = "drive")]
+impl MutationInput for RenameWithPage {
+    type Output = ();
+    type Error = AppFault;
+    const NAME: &'static str = "rename_workspace_with_page";
+}
+
+#[cfg(feature = "drive")]
+pub fn rename_with_page<'m>(
+    cx: &'m mut Mutation<'m, AppPrincipal>,
+    input: RenameWithPage,
+) -> BoxFuture<'m, Result<(), AppFault>> {
+    Box::pin(async move {
+        let mut workspace = cx
+            .load::<WorkspaceRow>(&input.id)
+            .await?
+            .ok_or(AppFault::Refused(WORKSPACE_NOT_FOUND))?;
+        workspace.rename_gate(cx.principal()).require()?;
+        workspace.name = input.name;
+        cx.save(&workspace).await?;
+        cx.impact_caused::<Workspace, _>(&workspace.id, WorkspaceCause::Renamed)?;
+        // The library asks the host's gate (`DriveRequest::EditPage`). A page
+        // edit that it refuses fails the mutation, so the new name is not kept.
+        let principal = cx.principal().clone();
+        br_drive::edit_page_markdown::<AppPrincipal>(
+            cx,
+            &principal,
+            input.file_id,
+            input.number,
+            input.markdown,
+        )
+        .await?;
+        Ok(())
+    })
+}
+
 /// Closes a workspace's drive: its running processings end, cancelled, and
 /// its pending uploads are abandoned (`br_drive::freeze_drive`), in this
 /// gesture's transaction. The example host stores no closed state of its own:

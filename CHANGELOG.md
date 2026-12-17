@@ -9,6 +9,31 @@ single git tag `v{version}` releases the set. Format follows
 
 Nothing yet.
 
+## 0.10.1 — 2026-12-17
+
+Libraries registry: br-drive patch 0.10.1. A host edits a page of a file in
+its own mutation, so that the page and the host's own row commit in one
+transaction. Additive only: no signature, schema or migration changes. Engine
+and `contract-jobs` pins are unchanged. A host on 0.10.0 changes nothing.
+
+### Added
+
+- **`br_drive::edit_page_markdown(ops, principal, file_id, number, markdown)
+  -> Result<(), DriveFault>`**: edits one page of a file from a host mutation,
+  as `set_metadata` writes the metadata. It asks the host's gate for
+  `principal` (`DriveRequest::EditPage`), refuses `FILE_NOT_FOUND` and
+  `PAGE_NOT_FOUND`, records the `Edited` fact and sends the page to the live
+  views with the `Edited` cause. A refusal fails the host's mutation: the host
+  row is not written.
+- e2e `page_host_edit`: the example host renames a workspace and edits a page
+  in one mutation (`<p>RenameWithPage`); both commit together, and a page that
+  does not exist refuses the mutation and keeps the name.
+
+### Changed
+
+- The `<p>EditPage` gesture calls `edit_page_markdown`: one decision path. Its
+  behaviour does not change.
+
 ## 0.10.0 — 2026-12-15
 
 Libraries registry: br-drive minor 0.10 — "A host reads the markdown of the

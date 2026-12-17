@@ -89,6 +89,30 @@ impl WorkspaceMutation {
         )
         .await
     }
+
+    #[cfg(feature = "drive")]
+    async fn workspace_rename_with_page(
+        &self,
+        ctx: &Context<'_>,
+        id: Uuid,
+        name: String,
+        file_id: Uuid,
+        number: i32,
+        markdown: String,
+    ) -> Result<MutationAck> {
+        use super::mutations::RenameWithPage;
+        service_engine::ack::<AppPrincipal, RenameWithPage>(
+            ctx,
+            RenameWithPage {
+                id,
+                name,
+                file_id,
+                number,
+                markdown,
+            },
+        )
+        .await
+    }
 }
 
 #[derive(Default)]

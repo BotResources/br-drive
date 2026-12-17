@@ -49,6 +49,7 @@ type WorkspaceMutation {
 	workspaceTransfer(id: UUID!, to: UUID!): MutationAck!
 	workspaceFreeze(id: UUID!): MutationAck!
 	workspaceAnnotateFile(fileId: UUID!, metadata: JSON!): MutationAck!
+	workspaceRenameWithPage(id: UUID!, name: String!, fileId: UUID!, number: Int!, markdown: String!): MutationAck!
 }
 
 type WorkspaceQuery {
